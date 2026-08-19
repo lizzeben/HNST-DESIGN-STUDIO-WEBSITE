@@ -1,0 +1,269 @@
+/* ===========================================================
+   OPENING SEQUENCE
+   loader → sound gate → 3D corridor reveal → welcome title
+   =========================================================== */
+
+:root{
+  --intro-serif: 'Cormorant Garamond', 'Times New Roman', serif;
+  --intro-fg: #eae7df;
+  --intro-mid: rgba(234,231,223,0.62);
+  --intro-dim: rgba(234,231,223,0.34);
+}
+
+/* lock the page while the intro is on screen */
+body.intro-active{ overflow: hidden; height: 100svh; }
+body.intro-active .cursor-dot,
+body.intro-active .cursor-ring{ opacity: 0; }
+body.intro-active main,
+body.intro-active .site-header,
+body.intro-active .site-footer{ opacity: 0; pointer-events: none; }
+
+main, .site-header, .site-footer{ transition: opacity 1s var(--ease); }
+
+.intro{
+  position: fixed; inset: 0; z-index: 2000;
+  background: #000;
+  overflow: hidden;
+  cursor: pointer;
+  transition: opacity 1.1s var(--ease);
+}
+.intro.done{ opacity: 0; pointer-events: none; }
+.intro.gone{ display: none; }
+
+/* ---------- 3D corridor ---------- */
+.tunnel{
+  position: absolute; inset: 0;
+  perspective: 900px;
+  perspective-origin: 50% 50%;
+  opacity: 0;
+  transition: opacity 1.6s ease-out;
+}
+.tunnel.live{ opacity: 1; }
+
+.tunnel-scene{
+  position: absolute; inset: 0;
+  transform-style: preserve-3d;
+}
+
+.panel{
+  position: absolute; top: 50%; left: 50%;
+  transform-style: preserve-3d;
+  will-change: transform, opacity;
+  background-size: cover;
+  background-position: center;
+  box-shadow: 0 0 40px rgba(0,0,0,0.9);
+}
+/* heavy scrim so panels read as dim film stills, like the reference */
+.panel::after{
+  content:""; position:absolute; inset:0;
+  background:
+    linear-gradient(180deg, rgba(0,0,0,0.2), rgba(0,0,0,0.62)),
+    radial-gradient(75% 75% at 50% 40%, rgba(0,0,0,0) 0%, rgba(0,0,0,0.42) 100%),
+    repeating-linear-gradient(0deg, rgba(255,255,255,0.03) 0 1px, transparent 1px 3px);
+}
+
+/* corner falloff keeps the centre legible */
+.tunnel-vignette{
+  position:absolute; inset:0; pointer-events:none;
+  background:
+    radial-gradient(42% 34% at 50% 50%, rgba(0,0,0,0.55) 0%, rgba(0,0,0,0.22) 55%, rgba(0,0,0,0) 100%),
+    radial-gradient(120% 100% at 50% 50%, rgba(0,0,0,0) 42%, rgba(0,0,0,0.8) 100%);
+  opacity: 0;
+  transition: opacity 1.6s ease-out;
+}
+.tunnel-vignette.live{ opacity: 1; }
+
+/* ---------- phase 1 · loader ---------- */
+.intro-loader{
+  position: absolute; right: 40px; bottom: 34px;
+  display: flex; align-items: center; gap: 12px;
+  transition: opacity .6s var(--ease);
+}
+.intro-loader.out{ opacity: 0; }
+
+.intro-loader svg{ transform: rotate(-90deg); overflow: visible; }
+.intro-loader circle{
+  fill: none; stroke-width: 1;
+}
+.ring-track{ stroke: rgba(234,231,223,0.16); }
+.ring-fill{
+  stroke: rgba(234,231,223,0.85);
+  stroke-dasharray: 81.68;   /* 2πr, r=13 */
+  stroke-dashoffset: 81.68;
+  transition: stroke-dashoffset .25s linear;
+}
+.loader-pct{
+  font-family: var(--intro-serif);
+  font-size: 12px; letter-spacing: .28em; color: var(--intro-dim);
+  min-width: 3ch;
+}
+
+/* ---------- phase 2 · sound gate ---------- */
+.intro-gate{
+  position: absolute; inset: 0;
+  display: grid; place-items: center;
+  opacity: 0; pointer-events: none;
+  transition: opacity .9s var(--ease);
+}
+.intro-gate.live{ opacity: 1; }
+.intro-gate.out{ opacity: 0; transition-duration: .7s; }
+
+.gate-cascade{
+  display: flex; flex-direction: column; align-items: flex-start;
+  transform: translateX(-8%);
+}
+.gate-cascade span{
+  display: block;
+  font-family: var(--intro-serif);
+  font-weight: 500;
+  font-size: clamp(11px, 1vw, 14px);
+  letter-spacing: .44em;
+  text-transform: uppercase;
+  color: var(--intro-mid);
+  line-height: 1.6;
+  white-space: nowrap;
+  margin-left: calc(var(--i) * 2.7ch);
+  opacity: 0;
+  transform: translateY(10px);
+}
+.intro-gate.live .gate-cascade span{
+  animation: gateWordIn 1s var(--ease) forwards;
+  animation-delay: calc(var(--i) * .11s + .15s);
+}
+@keyframes gateWordIn{
+  to{ opacity: 1; transform: translateY(0); }
+}
+
+.gate-skip{
+  position: absolute; left: 50%; bottom: 46px; transform: translateX(-50%);
+  background: none; border: none; padding: 6px 4px; cursor: pointer;
+  font-family: var(--intro-serif);
+  font-size: clamp(11px, .95vw, 13px);
+  letter-spacing: .32em; text-transform: uppercase;
+  color: var(--intro-dim);
+  border-bottom: 1px solid rgba(234,231,223,0.28);
+  transition: color .4s, border-color .4s;
+  opacity: 0;
+  animation: gateSkipIn 1s var(--ease) forwards;
+  animation-delay: 1.1s;
+}
+/* keeps the centring translate that gateWordIn would otherwise overwrite */
+@keyframes gateSkipIn{
+  from{ opacity: 0; transform: translate(-50%, 10px); }
+  to{ opacity: 1; transform: translate(-50%, 0); }
+}
+.intro-gate:not(.live) .gate-skip{ animation: none; }
+.gate-skip:hover{ color: var(--intro-fg); border-color: var(--intro-fg); }
+
+/* ---------- phase 3 · welcome title ---------- */
+.welcome{
+  position: absolute; inset: 0;
+  display: flex; flex-direction: column; justify-content: center; align-items: center;
+  gap: .32em;
+  text-align: center;
+  padding: 0 24px;
+  opacity: 0; pointer-events: none;
+  transition: opacity 1.4s var(--ease);
+}
+.welcome.live{ opacity: 1; }
+
+.w-line{
+  font-family: var(--intro-serif);
+  line-height: 1.35;
+  opacity: 0;
+  transform: translateY(14px);
+  /* a whisper of shadow lifts the type off passing panels */
+  text-shadow: 0 2px 26px rgba(0,0,0,0.95), 0 0 60px rgba(0,0,0,0.8);
+}
+.welcome.live .w-line{
+  animation: wLineIn 1.5s var(--ease) forwards;
+}
+.welcome.live .w-line:nth-child(1){ animation-delay: .25s; }
+.welcome.live .w-line:nth-child(2){ animation-delay: .45s; }
+.welcome.live .w-line:nth-child(3){ animation-delay: .65s; }
+.welcome.live .w-line:nth-child(4){ animation-delay: .85s; }
+@keyframes wLineIn{
+  to{ opacity: 1; transform: translateY(0); }
+}
+
+.w-sm{
+  font-size: clamp(9px, .82vw, 12px);
+  letter-spacing: .34em; text-transform: uppercase;
+  color: rgba(234,231,223,0.52);
+  vertical-align: middle;
+}
+.w-lg{
+  font-size: clamp(1.05rem, 1.85vw, 1.75rem);
+  font-weight: 500;
+  letter-spacing: .11em; text-transform: uppercase;
+  color: var(--intro-fg);
+  vertical-align: middle;
+}
+
+/* ---------- enter cue ---------- */
+.intro-enter{
+  position: absolute; left: 50%; bottom: 42px; transform: translateX(-50%);
+  display: flex; flex-direction: column; align-items: center; gap: 12px;
+  background: none; border: none; cursor: pointer; padding: 8px;
+  font-family: var(--intro-serif);
+  font-size: clamp(10px, .9vw, 12px);
+  letter-spacing: .34em; text-transform: uppercase;
+  color: var(--intro-dim);
+  opacity: 0; pointer-events: none;
+  transition: opacity 1s var(--ease), color .4s;
+}
+.intro-enter.live{ opacity: 1; pointer-events: auto; }
+.intro-enter:hover{ color: var(--intro-fg); }
+.intro-enter i{
+  width: 1px; height: 26px; background: rgba(234,231,223,0.3);
+  position: relative; overflow: hidden; display: block;
+}
+.intro-enter i::after{
+  content:""; position:absolute; left:0; width:100%; height:100%;
+  background: var(--intro-fg); top:-100%;
+  animation: enterLine 1.9s ease-in-out infinite;
+}
+@keyframes enterLine{
+  0%{ top:-100%; } 55%{ top:0; } 100%{ top:100%; }
+}
+
+/* ---------- sound toggle ---------- */
+.sound-toggle{
+  position: absolute; right: 38px; bottom: 32px;
+  width: 34px; height: 34px; padding: 0;
+  display: grid; place-items: center;
+  background: none; border: none; cursor: pointer;
+  color: var(--intro-mid);
+  opacity: 0; pointer-events: none;
+  transition: opacity .8s var(--ease), color .3s;
+}
+.sound-toggle.live{ opacity: 1; pointer-events: auto; }
+.sound-toggle:hover{ color: var(--intro-fg); }
+.sound-toggle svg{ fill: none; stroke: currentColor; stroke-width: 1.2; stroke-linecap: round; }
+.sound-toggle .spk{ fill: currentColor; stroke: none; }
+.sound-toggle .wv{ opacity: 0; transition: opacity .3s; }
+.sound-toggle .wv-off{ opacity: 1; transition: opacity .3s; }
+.sound-toggle[aria-pressed="true"] .wv{ opacity: 1; }
+.sound-toggle[aria-pressed="true"] .wv1{ transition-delay: .05s; }
+.sound-toggle[aria-pressed="true"] .wv2{ transition-delay: .12s; }
+.sound-toggle[aria-pressed="true"] .wv-off{ opacity: 0; }
+
+/* ---------- responsive ---------- */
+@media (max-width: 700px){
+  .intro-loader{ right: 22px; bottom: 24px; }
+  .sound-toggle{ right: 20px; bottom: 22px; }
+  .gate-skip{ bottom: 34px; }
+  .intro-enter{ bottom: 36px; }
+  .gate-cascade span{ letter-spacing: .34em; margin-left: calc(var(--i) * 2ch); }
+  .w-lg{ letter-spacing: .08em; }
+  .tunnel{ perspective: 620px; }
+}
+
+/* ---------- reduced motion ---------- */
+@media (prefers-reduced-motion: reduce){
+  .gate-cascade span,
+  .welcome.live .w-line,
+  .intro-enter i::after{ animation-duration: .01ms !important; animation-iteration-count: 1 !important; }
+  .gate-cascade span,
+  .welcome .w-line{ opacity: 1; transform: none; }
+}

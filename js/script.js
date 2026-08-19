@@ -75,7 +75,17 @@ const revealObserver = new IntersectionObserver((entries) => {
   });
 }, { threshold: 0.15, rootMargin: '0px 0px -60px 0px' });
 
-revealEls.forEach(el => revealObserver.observe(el));
+// Hold the reveals until the opening sequence hands over, so the hero
+// animates for the viewer instead of behind the intro overlay.
+function startReveals() {
+  revealEls.forEach(el => revealObserver.observe(el));
+}
+
+if (document.body.classList.contains('intro-active')) {
+  document.addEventListener('intro:done', startReveals, { once: true });
+} else {
+  startReveals();
+}
 
 // stagger hero title lines slightly
 document.querySelectorAll('.hero-title .reveal-line').forEach((line, i) => {
